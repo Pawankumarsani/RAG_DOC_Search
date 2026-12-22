@@ -1,0 +1,22 @@
+[project]
+name = "ragdoc-search"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "faiss-cpu>=1.16.1",
+    "groq>=1.7.0",
+    "langchain>=1.7.1",
+    "langchain-community>=0.4.2",
+    "langchain-groq>=1.2.1",
+    "langchain-huggingface>=1.3.0",
+    "langgraph>=1.3.5",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "sentence-transformers>=6.3.0",
+    "streamlit>=1.68.0",
+    "wikipedia>=1.4.0",
+]
