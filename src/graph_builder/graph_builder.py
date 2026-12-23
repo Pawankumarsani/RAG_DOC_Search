@@ -2,6 +2,7 @@
 
 from langgraph.graph import StateGraph, END
 from src.state.rag_state import RAGState
+from src.nodes.nodes import RAGNodes
 
 class GraphBuilder:
     """Build and manages the LangGraph workflow"""
@@ -12,7 +13,7 @@ class GraphBuilder:
             retriever: document retriever instance
             llm: Language model instance 
         """
-        self.nodes=None
+        self.nodes=RAGNodes()
         self.graph=None
         
     def build(self):
@@ -39,3 +40,19 @@ class GraphBuilder:
         # Complete Graph
         self.graph=builder.compile()
         return self.graph
+    
+    def run(self, question: str)->dict:
+        """Run the RAG workflow
+
+        Args:
+            question: user question
+
+        Returns:
+            Final state with answer
+        """
+        if self.graph is None:
+            self.build()
+            
+        initial_state=RAGState(question=question)
+        return self.graph.invoke(initial_state)
+        
