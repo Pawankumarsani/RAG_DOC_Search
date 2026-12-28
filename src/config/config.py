@@ -14,7 +14,7 @@ class Config:
     GROQ_API_KEY=os.getenv("GROQ_API_KEY")
     
     #LLM MODEL
-    LLM_MODEL="openai/gpt-oss-120b"
+    LLM_MODEL="groq:openai/gpt-oss-120b"
     
     #Document Processing
     CHUNK_SIZE=500
