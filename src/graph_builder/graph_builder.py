@@ -13,7 +13,7 @@ class GraphBuilder:
             retriever: document retriever instance
             llm: Language model instance 
         """
-        self.nodes=RAGNodes()
+        self.nodes=RAGNodes(retriever=retriever, llm=llm)
         self.graph=None
         
     def build(self):

@@ -55,10 +55,10 @@ def initialize_rag():
         vector_store=VectorStore()
         
         #Process Documents
-        documents=doc_processor.process_url()
+        documents=doc_processor.load_documents('sources')
         
         #create vectorstore
-        vector_store.create_vectorstore(documents)
+        vector_store.create_retriever(documents)
         
         #Build graph
         graph_builder=GraphBuilder(
