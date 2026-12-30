@@ -36,6 +36,9 @@ class DocumentProcessor:
     
     def load_pdf_dir(self, directory: Union[str,Path])->List[Document]:
         """Load documents from all pdfs inside the directory"""
+        directory=Path(directory)
+        if not any(directory.glob("*.pdf")):
+            return []
         loader=PyPDFDirectoryLoader(str(directory))
         return loader.load()
     
@@ -46,10 +49,10 @@ class DocumentProcessor:
     
     def load_pdf(self, file_path: Union[str,Path])->List[Document]:
         """Load document(s) from a PDF file"""
-        loader=PyPDFDirectoryLoader(str("data"))
+        loader=PyPDFLoader(str(file_path))
         return loader.load()
     
-    def load_documents(self, sources:List[str])->List[Document]:
+    def load_documents(self, sources: Union[str,Path,List[Union[str,Path]]])->List[Document]:
         """Load Documents from urls, PDF directories, Txt files
 
         Args:
@@ -58,21 +61,27 @@ class DocumentProcessor:
         Returns:
             List[Document]: List of loaded documents
         """
+        if isinstance(sources,(str,Path)):
+            sources=[sources] 
         
         docs: List[Document]=[]
         for src in sources:
-            if src.startswith("http://") or src.startswith("https://"):
-                docs.extend(self.load_url(src))
+            source=str(src)
+            if source.startswith("http://") or source.startswith("https://"):
+                docs.extend(self.load_url(source))
+                continue
                 
-            path=Path("data")
+            path=Path(source)
             if path.is_dir():
                 docs.extend(self.load_pdf_dir(path))
+            elif path.suffix.lower()==".pdf":
+                docs.extend(self.load_pdf(path))
             elif path.suffix.lower()==".text":
                 docs.extend(self.load_txt(path))
             else:
                 raise ValueError(
-                    f"Unsupported source type: {src}."
-                    "Use URL, .txt file, or PDF directory."
+                    f"Unsupported source type: {source}."
+                    "Use a URL, a .txt file, a .pdf file or a PDF folder."
                 )
         return docs
     

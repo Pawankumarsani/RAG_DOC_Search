@@ -13,3 +13,7 @@ requests
 streamlit
 wikipedia
 pypdf
+fastapi
+uvicorn
+python-multipart
+sarvamai

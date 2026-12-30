@@ -55,7 +55,7 @@ def initialize_rag():
         vector_store=VectorStore()
         
         #Process Documents
-        documents=doc_processor.load_documents('sources')
+        documents=doc_processor.load_documents(["data"])
         
         #create vectorstore
         vector_store.create_retriever(documents)
