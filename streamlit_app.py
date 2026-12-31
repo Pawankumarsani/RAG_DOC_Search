@@ -8,10 +8,7 @@ import time
 #Add src to path
 sys.path.append(str(Path(__file__).parent))
 
-from src.config.config import Config
-from src.document_ingestion.document_processor import DocumentProcessor
-from src.vectorstore.vectorstore import VectorStore
-from src.graph_builder.graph_builder import GraphBuilder
+from src.pipeline import build_pipeline
 
 #Page configuration
 st.set_page_config(
@@ -46,32 +43,13 @@ def init_session_state():
 def initialize_rag():
     """Initialize the RAG system(cached)"""
     try:
-        #Initialize components
-        llm=Config.get_llm()
-        doc_processor=DocumentProcessor(
-            chunk_size=Config.CHUNK_SIZE,
-            chunk_overlap=Config.CHUNK_OVERLAP
-        )
-        vector_store=VectorStore()
-        
-        #Process Documents
-        documents=doc_processor.load_documents(["data"])
-        
-        #create vectorstore
-        vector_store.create_retriever(documents)
-        
-        #Build graph
-        graph_builder=GraphBuilder(
-            retriever=vector_store.get_retriever(),
-            llm=llm
-        )
-        graph_builder.build()
-        
-        return graph_builder, len(documents)
+        pipeline=build_pipeline()
+        return pipeline, pipeline.num_documents
     
     except Exception as e:
-        st.error(f"Failed to initialize: {str({e})}")
+        st.error(f"Failed to initialize: {str(e)}")
         return None, 0
+    
     
 def main():
     """Main application"""
@@ -107,7 +85,7 @@ def main():
                 start_time=time.time()
                 
                 #Get answer
-                result=st.session_state.rag_system.run(question)
+                result=st.session_state.rag_system.ask(question)
                 
                 elapsed_time=time.time() - start_time
                 

@@ -6,6 +6,7 @@ from langchain.chat_models import init_chat_model
 
 
 load_dotenv()
+os.environ.setdefault("USER_AGENT", "ragdoc-search/0.1")
 
 class Config:
     """Configuration class for RAG system"""

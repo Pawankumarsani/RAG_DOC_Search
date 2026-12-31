@@ -23,5 +23,6 @@ dependencies = [
     "sentence-transformers>=6.3.0",
     "streamlit>=1.68.0",
     "uvicorn>=0.58.0",
+    "websockets>=17.4",
     "wikipedia>=1.4.0",
 ]
