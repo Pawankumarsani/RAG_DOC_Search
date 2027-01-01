@@ -1,11 +1,11 @@
 """FastAPI backend for the RAG pipeline: text now, voice next."""
-
+import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import List, Optional
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -47,6 +47,15 @@ async def ask(request: AskRequest):
     sources = [doc.page_content for doc in result["retrieved_docs"]]
     return AskResponse(answer=result["answer"], sources=sources)
 
+@app.post("/ask/stream")
+async def ask_stream(request: AskRequest):
+    """Same question, but the answer arrives piece by piece (Server-Sent Events)."""
+    def event_stream():
+        for event in pipeline.stream(request.question):
+            yield f"data: {json.dumps(event)}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 @app.get("/")
 async def get():
