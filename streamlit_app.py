@@ -4,11 +4,13 @@ import streamlit as st
 from pathlib import Path
 import sys
 import time
+import requests
+import json
 
 #Add src to path
 sys.path.append(str(Path(__file__).parent))
 
-from src.pipeline import build_pipeline
+API_URL="http://127.0.0.1:8000"
 
 #Page configuration
 st.set_page_config(
@@ -26,31 +28,58 @@ st.markdown("""
         color: white;
         font-weight: bold;
     }
-    <style>
+    </style>
 """, unsafe_allow_html=True
 )
 
 def init_session_state():
     """Initialize session state variables"""
-    if 'rag_system' not in st.session_state:
-        st.session_state.rag_system=None
     if 'initialized' not in st.session_state:
         st.session_state.initialized=False
     if 'history' not in st.session_state:
         st.session_state.history=[]
         
 @st.cache_resource
-def initialize_rag():
-    """Initialize the RAG system(cached)"""
+def check_api():
+    """Check the FastAPI backend is up and return its health"""
     try:
-        pipeline=build_pipeline()
-        return pipeline, pipeline.num_documents
+        response=requests.get(f"{API_URL}/health", timeout=5)
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException as e:
+        st.error(
+            f"API not reachable at {API_URL}: {e}. "
+            "Start it in another terminal: uv run uvicorn api:app --reload"
+        )
+        return None
     
-    except Exception as e:
-        st.error(f"Failed to initialize: {str(e)}")
-        return None, 0
-    
-    
+def ask_api(question:str)->dict:
+    """Send a question to the backend and return its answer"""
+    response=requests.post(
+        f"{API_URL}/ask",
+        json={"question": question},
+        timeout=120
+    )
+    response.raise_for_status()
+    return response.json()
+
+def stream_answer(question:str):
+    """Yield events from the streaming endpoint as they arrive"""
+    with requests.post(
+        f"{API_URL}/ask/stream",
+        json={"question": question},
+        stream=True,
+        timeout=120
+    ) as response:
+        response.raise_for_status()
+        for line in response.iter_lines(decode_unicode=True):
+            if not line or not line.startswith("data: "):
+                continue
+            payload=line[len("data: "):]
+            if payload=="[DONE]":
+                break
+            yield json.loads(payload)
+
 def main():
     """Main application"""
     init_session_state()
@@ -61,12 +90,11 @@ def main():
     
     #Initialize system
     if not st.session_state.initialized:
-        with st.spinner("Loading system..........."):
-            rag_system, num_chunks = initialize_rag()
-            if rag_system:
-                st.session_state.rag_system=rag_system
+        with st.spinner("Connecting to API..........."):
+            health=check_api()
+            if health:
                 st.session_state.initialized=True
-                st.success(f"✔💾 System Ready! ({num_chunks} document chunks loaded)")
+                st.success(f"✔💾 System Ready! ({health["num_documents"]} document chunks loaded)")
     
     st.markdown("--")
     
@@ -80,32 +108,42 @@ def main():
         
     #Process search
     if submit and question:
-        if st.session_state.rag_system:
+        if st.session_state.initialized:
             with st.spinner("Searching..."):
                 start_time=time.time()
+                sources=[]
                 
-                #Get answer
-                result=st.session_state.rag_system.ask(question)
+                def tokens():
+                    for event in stream_answer(question):
+                        if event["type"]=="sources":
+                            sources.extend(event["sources"])
+                        elif event["type"]=="token":
+                            yield event["text"]
+                
+                #Display answer as it streams
+                st.markdown("##### Answer")
+                try:
+                    answer=st.write_stream(tokens())
+                except requests.RequestException as e:
+                    st.error(f"API request failed: {e}")
+                    return
                 
                 elapsed_time=time.time() - start_time
                 
                 # Add history
                 st.session_state.history.append({
                     'question': question,
-                    'answer': result['answer'],
+                    'answer': answer,
                     'time': elapsed_time
                 })
                 
-                #Display answer
-                st.markdown("##### Answer")
-                st.success(result['answer'])
                 
                 #show retrieved docs in expander
                 with st.expander("Source Documents"):
-                    for i, doc in enumerate(result['retrieved_docs'], 1):
+                    for i, source in enumerate(sources, 1):
                         st.text_area(
                             f"Document {i}",
-                            doc.page_content[:300] + ".....",
+                            source[:300] + ".....",
                             height=100,
                             disabled=True
                         )
